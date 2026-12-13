@@ -218,20 +218,20 @@ with tab1:
     k = st.columns(5)
     with k[0].container(border=True):
         st.metric("기온 민감도", f"{row['기온민감도_pct']:+.1f}%",
-                  f"패딩 {row['기온민감도_pct'] - PAD_SENS:+.1f}%p", delta_color="off",
+                  f"패딩 {row['기온민감도_pct'] - PAD_SENS:+.1f}%p", delta_color="off", delta_arrow="off",
                   help="작년보다 1도 추울 때 검색 변화")
     with k[1].container(border=True):
         st.metric("추세 25/26", f"{row['패딩대비_2025']:+.0f}%")
     with k[2].container(border=True):
         st.metric("추세 26/27", f"{row['패딩대비_2026'] + 0:+.0f}%",
-                  f"작년 {row['패딩대비_2026'] - row['패딩대비_2025']:+.0f}%p", help="패딩 대비 추세")
+                  f"{row['패딩대비_2026'] - row['패딩대비_2025']:+.0f}%p (작년 대비)", help="패딩 대비 추세")
     with k[3].container(border=True):
-        st.metric("검색 시작 주", row["시작주"], "4시즌 중앙값", delta_color="off")
+        st.metric("검색 시작 주", row["시작주"], "4시즌 중앙값", delta_color="off", delta_arrow="off")
     young = row["젊은층_배"]
     with k[4].container(border=True):
         st.metric("10~20대 배수", "데이터 부족" if pd.isna(young) else f"{young:.2f}배",
                   None if pd.isna(young) else ("평균보다 젊음" if young > 1 else "평균보다 중장년"),
-                  delta_color="off")
+                  delta_color="off", delta_arrow="off")
 
     c1, c2 = st.columns([1, 1.2])
     with c1:
