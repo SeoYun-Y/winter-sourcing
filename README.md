@@ -60,19 +60,31 @@
 3. **패딩 대비 추세.** 기준 키워드 `패딩`의 검색도 2025/26 −27%, 2026/27 −37%로 줄어서, 네이버 검색 자체의 감소일 수 있다고 봤습니다. 그래서 품목별 추세를 패딩과 비교했습니다.
 4. **분류 기준값:** 기온 민감도 7% 이상이면 추위 반응형, 패딩 대비 2시즌 연속 +20% 이상이면 유행 상승형, 2시즌 연속 −15% 이하면 하락형으로 봤습니다.
 
-핵심 SQL: 작년 같은 ISO 주와 맞추기 (`notebooks/03_build_weekly.ipynb`)
+핵심 SQL: 검색과 기온을 작년 같은 ISO 주와 붙이기 (`notebooks/03_build_weekly.ipynb`의 `weekly_yoy`)
 ```sql
-WITH s AS (
-    SELECT week_start, grp, ratio,
-           isoyear(week_start) AS y, week(week_start) AS w
-    FROM search_weekly
+CREATE OR REPLACE TABLE weekly_yoy AS
+WITH base AS (
+    SELECT s.week_start, s.grp, s.ratio,
+           t.iso_year, t.iso_week, t.tavg_week
+    FROM search_weekly s
+    JOIN temp_weekly t USING (week_start)          -- 주별 검색 + 주평균 기온
 )
-SELECT a.week_start, a.grp,
-       ln(a.ratio / b.ratio) AS log_change      -- 작년 같은 주 대비 변화(로그)
-FROM s a
-JOIN s b
-  ON a.grp = b.grp AND b.y = a.y - 1 AND b.w = a.w;   -- 날짜가 아니라 ISO 주차로 맞춤
+SELECT b.week_start, b.iso_year, b.iso_week,
+       month(b.week_start)                       AS month,
+       b.grp,
+       b.ratio,
+       p.ratio                                   AS ratio_prev,
+       b.tavg_week,
+       p.tavg_week                               AS tavg_prev,
+       ROUND(b.tavg_week - p.tavg_week, 2)       AS temp_diff,       -- 작년 같은 주보다 몇 도 따뜻한지
+       ROUND((b.ratio - p.ratio) / NULLIF(p.ratio, 0) * 100, 2) AS search_yoy_pct  -- 작년 같은 주 대비 검색 변화
+FROM base b
+JOIN base p                                      -- 같은 테이블을 작년 기준으로 한 번 더 붙임 (self join)
+  ON p.grp = b.grp
+ AND p.iso_year = b.iso_year - 1                 -- 날짜가 아니라 ISO 연도·주차로 맞춤
+ AND p.iso_week = b.iso_week;
 ```
+기온 민감도는 04번 노트북에서 이 테이블의 `temp_diff`와 로그 변화율 `ln(ratio / ratio_prev)`로 계산했습니다.
 
 ![롱패딩과 야상의 기온 민감도](docs/figures/02_sensitivity_example.png)
 
